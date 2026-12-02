@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LoginForm } from "./LoginForm";
 
 export default function LoginPage() {
@@ -11,6 +12,9 @@ export default function LoginPage() {
         <div className="card">
           <LoginForm />
         </div>
+        <p className="text-center text-sm">
+          <Link href="/matches" className="text-muted hover:text-fg">← Back to matches</Link>
+        </p>
       </div>
     </main>
   );
