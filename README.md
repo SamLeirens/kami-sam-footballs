@@ -32,7 +32,7 @@ Web app for running our weekly football: rate players, generate fair teams, reco
 - **Seasons**: add seasons in Settings (each runs until the next one starts). Stats, leaderboards and player pages show the current season by default, with an All-time option. Team strength always uses every match.
 - **Teammate stats**: on each player's page, their win % with and against every other player, plus their best partner and toughest opponent. The stats page lists the best and worst duos.
 - **Results adjust strength**: each player's Elo, based on wins and losses, nudges their rating for team picking (capped at ±2, adjustable in Settings).
-- **Admin only**: one password, set as an environment variable. Shared match pages, the stats page and the match history are the only public parts.
+- **Admin only**: one password, set as an environment variable. Shared match pages, the stats page and the match history are the only public parts. Visitors without the login land on Matches; the admin logs in from the header.
 
 ## Stack (all free)
 

@@ -8,8 +8,8 @@ const PUBLIC_PATHS = [/^\/stats$/, /^\/matches$/, /^\/matches\/\d+$/];
 export async function proxy(request: NextRequest) {
   if (PUBLIC_PATHS.some((re) => re.test(request.nextUrl.pathname))) return NextResponse.next();
   if (await isValidSession(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.next();
-  const url = new URL("/login", request.url);
-  return NextResponse.redirect(url);
+  // Guests land on the match history (with the nav); the admin logs in from its header.
+  return NextResponse.redirect(new URL("/matches", request.url));
 }
 
 export const config = {
