@@ -1,7 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isValidSession, SESSION_COOKIE } from "@/lib/session";
 
+// Open to everyone. These pages must load data via the public loaders (no ratings).
+const PUBLIC_PATHS = new Set(["/stats"]);
+
 export async function proxy(request: NextRequest) {
+  if (PUBLIC_PATHS.has(request.nextUrl.pathname)) return NextResponse.next();
   if (await isValidSession(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.next();
   const url = new URL("/login", request.url);
   return NextResponse.redirect(url);

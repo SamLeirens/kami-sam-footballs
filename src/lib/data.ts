@@ -47,6 +47,15 @@ export async function loadPublicClub() {
   };
 }
 
+/**
+ * For the guest /stats view (no login): results-based stats and duo records for one season.
+ * Same allowlist as loadPublicClub: no ratings, strength, Elo or positions.
+ */
+export async function loadPublicStats(opts: { season?: string } = {}) {
+  const { members, pairs, seasons, season } = await loadAll(opts);
+  return { members: members.map(toPublicPlayer), pairs, seasons, season };
+}
+
 /** ADMIN ONLY: a player's rating over time. */
 export async function loadRatingHistory(playerId: number) {
   await requireAdmin();

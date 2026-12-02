@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { TEAMS } from "@/lib/teams";
 import { Star } from "@/components/icons";
 import { cookies } from "next/headers";
@@ -192,7 +193,10 @@ export default async function SharedMatchPage({ params }: PageProps<"/m/[token]"
 
       {played && leaders.length > 0 && (
         <section className="card">
-          <h2 className="h2 mb-3">Club leaders{club.season ? ` · ${club.season.name}` : ""}</h2>
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="h2">Club leaders{club.season ? ` · ${club.season.name}` : ""}</h2>
+            <Link href="/stats" className="text-[13px] font-semibold text-accent">All stats</Link>
+          </div>
           <div className="grid grid-cols-3 gap-3 text-sm">
             {leaders.map((l) => (
               <div key={l.title}>
