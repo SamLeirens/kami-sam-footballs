@@ -9,7 +9,8 @@ import { ShareLink } from "@/components/ShareLink";
 import { Icon } from "@/components/icons";
 import { tally } from "@/lib/motm";
 import { formatDate, PosBadge } from "@/components/ui";
-import { loadClub, type PlayerRow } from "@/lib/data";
+import { isAdmin } from "@/lib/auth";
+import { loadClub, loadPublicMatches, type PlayerRow } from "@/lib/data";
 import { inviteText, reminderText, RSVP_STATUSES, type RsvpStatus } from "@/lib/rsvp";
 
 type Club = Awaited<ReturnType<typeof loadClub>>;
@@ -28,6 +29,7 @@ import {
 
 export default async function MatchPage({ params }: PageProps<"/matches/[id]">) {
   const id = Number((await params).id);
+  if (!(await isAdmin())) return <GuestMatch id={id} />;
   const club = await loadClub();
   const match = club.matches.find((m) => m.id === id);
   if (!match) notFound();
@@ -242,6 +244,74 @@ function LineupRow({
         <button formAction={removeFromMatch.bind(null, matchId, player.id)} className="rounded px-2 py-1 text-muted hover:bg-danger-dim hover:text-danger" title="Remove from match">✕</button>
       </span>
     </li>
+  );
+}
+
+/** Read-only result for guests: score, line-ups, goals, assists, MOTM. Never ratings or positions. */
+async function GuestMatch({ id }: { id: number }) {
+  const { matches, entries, players } = await loadPublicMatches();
+  const match = matches.find((m) => m.id === id);
+  if (!match) notFound();
+  const names = new Map(players.map((p) => [p.id, p.name]));
+  const lineup = entries
+    .filter((e) => e.matchId === id && names.has(e.playerId))
+    .map((e) => ({ ...e, name: names.get(e.playerId)! }))
+    .sort((a, b) => (b.goals ?? 0) - (a.goals ?? 0) || a.name.localeCompare(b.name));
+  const teams = { A: lineup.filter((e) => e.team === "A"), B: lineup.filter((e) => e.team === "B") };
+  const winner = match.scoreA > match.scoreB ? "A" : match.scoreB > match.scoreA ? "B" : null;
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-4">
+      <Link href="/matches" className="text-sm text-muted hover:underline">← Matches</Link>
+      <h1 className="h1">{formatDate(match.date)}</h1>
+
+      <section className="overflow-hidden rounded-[20px] border border-line bg-surface">
+        <div className="grid grid-cols-3 items-center px-4 py-6">
+          <div className="flex flex-col gap-1">
+            <span className="font-display text-2xl font-bold text-team-a uppercase">{TEAMS.A.name}</span>
+            {winner === "A" && <span className="text-[11px] text-muted">Winner</span>}
+          </div>
+          <div className="num text-center text-6xl leading-none font-extrabold">
+            {match.scoreA}–{match.scoreB}
+          </div>
+          <div className="flex flex-col items-end gap-1">
+            <span className="font-display text-2xl font-bold text-team-b uppercase">{TEAMS.B.name}</span>
+            {winner === "B" && <span className="text-[11px] text-muted">Winner</span>}
+          </div>
+        </div>
+        {match.motmId && names.has(match.motmId) && (
+          <div className="flex justify-center border-t border-line-soft px-4 py-3 text-[13px]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-dim px-2.5 py-1.5 font-semibold text-accent">
+              <Star /> MOTM {names.get(match.motmId)}
+            </span>
+          </div>
+        )}
+        {match.notes && <div className="border-t border-line-soft px-4 py-3 text-center text-sm text-muted">{match.notes}</div>}
+      </section>
+
+      <div className="grid grid-cols-2 gap-3">
+        {(["A", "B"] as const).map((t) => (
+          <section key={t} className={`card border-t-4 p-3 ${TEAMS[t].borderTop}`}>
+            <h2 className="mb-2 font-semibold">
+              <span className={TEAMS[t].text}>{TEAMS[t].name}</span>{" "}
+              <span className="text-xs font-normal text-muted">({teams[t].length})</span>
+            </h2>
+            <ul className="space-y-1 text-sm">
+              {teams[t].map((e) => (
+                <li key={e.playerId} className="flex items-center gap-1">
+                  <span className="flex-1 truncate">
+                    {e.name}
+                    {e.playerId === match.motmId && <Star className="ml-1 inline text-accent" size={12} />}
+                  </span>
+                  {(e.goals ?? 0) > 0 && <span className="text-xs text-soft">{e.goals}G</span>}
+                  {(e.assists ?? 0) > 0 && <span className="text-xs text-muted">{e.assists}A</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
   );
 }
 

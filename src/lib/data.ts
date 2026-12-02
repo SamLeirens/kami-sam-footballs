@@ -6,7 +6,7 @@ import { effectiveMotm } from "./motm";
 import { toPublicPlayer } from "./publicView";
 import { overall, strength } from "./rating";
 import { resolveSeason, seasonRanges, inRange, type SeasonRange } from "./seasons";
-import { computePairs, computeStats, emptyStats, type PlayerStats } from "./stats";
+import { computePairs, computeStats, emptyStats, isPlayed, type PlayerStats } from "./stats";
 
 export type PlayerRow = Player & { overall: number; strength: number; stats: PlayerStats };
 
@@ -54,6 +54,23 @@ export async function loadPublicClub() {
 export async function loadPublicStats(opts: { season?: string } = {}) {
   const { members, pairs, seasons, season } = await loadAll(opts);
   return { members: members.map(toPublicPlayer), pairs, seasons, season };
+}
+
+/**
+ * For the guest match history (no login): played matches only, as an allowlist.
+ * No ratings, and no share tokens (those open the vote/RSVP page; only the admin hands them out).
+ */
+export async function loadPublicMatches() {
+  const { players, matches, entries } = await loadAll({});
+  const played = matches
+    .filter(isPlayed)
+    .map((m) => ({ id: m.id, date: m.date, scoreA: m.scoreA, scoreB: m.scoreB, notes: m.notes, motmId: m.motmId }));
+  const ids = new Set(played.map((m) => m.id));
+  return {
+    players: players.map(toPublicPlayer),
+    matches: played,
+    entries: entries.filter((e) => ids.has(e.matchId)),
+  };
 }
 
 /** ADMIN ONLY: a player's rating over time. */
